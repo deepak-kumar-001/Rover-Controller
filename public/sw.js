@@ -1,5 +1,5 @@
 const CACHE = 'rover-shell-v2'
-const BASE_SHELL = ['/manifest.webmanifest', '/icon.svg', '/manus-routes.json']
+const BASE_SHELL = ['/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/manus-routes.json']
 self.addEventListener('install', (event) => event.waitUntil((async () => {
   const cache = await caches.open(CACHE)
   const response = await fetch('/')
