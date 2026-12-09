@@ -15,7 +15,7 @@ export function useRoverController() {
   const set = useRoverStore((state) => state.set)
   const addDebug = useRoverStore((state) => state.addDebug)
   const setAlert = useRoverStore((state) => state.setAlert)
-  const sequence = useRef(0); const heldButtons = useRef(0); const interval = useRef<number>(); const transport = useRef<BleTransport>(); const wakeLock = useRef<WakeLockSentinel | null>(null); const ackTimes = useRef(new Map<number, number>()); const lastDirection = useRef<Direction>('stop')
+  const sequence = useRef(0); const heldButtons = useRef(0); const idleTicks = useRef(0); const interval = useRef<number>(); const transport = useRef<BleTransport>(); const wakeLock = useRef<WakeLockSentinel | null>(null); const ackTimes = useRef(new Map<number, number>()); const lastDirection = useRef<Direction>('stop')
 
   const makeTransport = useCallback(() => {
     transport.current?.disconnect()
@@ -41,7 +41,7 @@ export function useRoverController() {
   const pair = useCallback(() => makeTransport(), [makeTransport])
 
   useEffect(() => { makeTransport(); return () => { void stop(); transport.current?.disconnect(); window.clearInterval(interval.current) } }, [makeTransport, stop])
-  useEffect(() => { interval.current = window.setInterval(() => { if (estop) return; void send(heldButtons.current ? PacketType.Drive : PacketType.Heartbeat, heldButtons.current) }, heldButtons.current ? 1000 / DRIVE_HZ : 1000 / HEARTBEAT_HZ); return () => window.clearInterval(interval.current) }, [estop, send])
+  useEffect(() => { interval.current = window.setInterval(() => { if (estop) return; if (heldButtons.current) { idleTicks.current = 0; void send(PacketType.Drive, heldButtons.current) } else if (++idleTicks.current >= DRIVE_HZ / HEARTBEAT_HZ) { idleTicks.current = 0; void send(PacketType.Heartbeat, 0) } }, 1000 / DRIVE_HZ); return () => window.clearInterval(interval.current) }, [estop, send])
   useEffect(() => { const onInterrupt = () => { if (document.hidden || !document.hasFocus()) stop() }; document.addEventListener('visibilitychange', onInterrupt); window.addEventListener('blur', onInterrupt); return () => { document.removeEventListener('visibilitychange', onInterrupt); window.removeEventListener('blur', onInterrupt) } }, [stop])
   useEffect(() => { if (screen !== 'drive') { void wakeLock.current?.release(); wakeLock.current = null; return }; void navigator.wakeLock?.request('screen').then((lock) => { wakeLock.current = lock }).catch(() => undefined); return () => { void wakeLock.current?.release(); wakeLock.current = null } }, [screen])
 
