@@ -1,0 +1,14 @@
+import { useEffect, useRef } from 'react'
+import { Expand, Gauge, Play, RotateCcw, Siren, VideoOff } from 'lucide-react'
+import { Joystick } from './Joystick'
+import { useRoverController } from '../hooks/useRoverController'
+import { useRoverStore } from '../store/useRoverStore'
+import { StatusStrip } from './StatusStrip'
+
+export function DriveScreen() {
+  const store = useRoverStore(); const controller = useRoverController(); const videoRef = useRef<HTMLVideoElement>(null)
+  useEffect(() => { const track = store.videoTrack as { attach?: (element: HTMLVideoElement) => void; detach?: (element: HTMLVideoElement) => void } | null; if (!track || !videoRef.current) return; track.attach?.(videoRef.current); return () => track.detach?.(videoRef.current!) }, [store.videoTrack])
+  const fullscreen = () => document.documentElement.requestFullscreen?.()
+  const labels = { Low: '01 / LOW', Medium: '02 / MED', High: '03 / HIGH' }
+  return <section className="drive-screen"><StatusStrip /><div className="video-field"><video ref={videoRef} className={`rover-video ${store.videoTrack ? 'visible' : ''}`} autoPlay muted playsInline /><div className="video-grid" /><div className="video-status"><VideoOff size={15} />{store.livekit === 'connected' ? 'WAITING FOR CAMERA TRACK' : 'MOCK VIDEO / LIVEKIT NOT JOINED'}</div><div className="video-meta"><span>CAR {store.vehicleId}</span><span>CAM 01 · 720P</span><span>— °C</span></div><button className="icon-button fullscreen-button" onClick={fullscreen} title="Fullscreen"><Expand size={18} /></button><div className="drive-overlays"><Joystick disabled={store.estop} onVector={controller.setVector} onStop={controller.stop} /><div className="right-rail"><button className={`speed-button ${store.speedLevel.toLowerCase()}`} disabled={store.estop} onClick={controller.pulseSpeed}><Gauge size={19} /><span>SPEED</span><strong>{labels[store.speedLevel]}</strong><small>TAP TO CYCLE</small></button>{store.estop ? <button className="resume-button" onClick={controller.resume}><Play size={17} />RESUME DRIVE</button> : <button className="estop-button" onClick={controller.emergencyStop}><Siren size={18} /><span>E-STOP</span><small>REPEAT ×3</small></button>}</div></div></div><div className="debug-drawer"><div className="drawer-title"><span>PACKET MONITOR</span><span>20 HZ DRIVE / 5 HZ IDLE</span></div><div className="debug-list">{store.debug.slice(0, 4).map((entry) => <div key={`${entry.at}-${entry.sequence}`}><span>{new Date(entry.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span><code>{entry.packet}</code><b>{entry.label} · #{entry.sequence.toString().padStart(3, '0')}</b></div>)}{store.debug.length === 0 && <p className="empty-debug"><RotateCcw size={14} /> Waiting for command packets…</p>}</div></div></section>
+}

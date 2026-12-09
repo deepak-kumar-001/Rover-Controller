@@ -1,0 +1,12 @@
+export const DEFAULT_VEHICLE_ID = 'CAR001'
+export const SERVICE_UUID = '0000fff0-0000-1000-8000-00805f9b34fb'
+export const COMMAND_CHAR_UUID = '0000fff1-0000-1000-8000-00805f9b34fb'
+export const STATUS_CHAR_UUID = '0000fff2-0000-1000-8000-00805f9b34fb'
+export const DRIVE_HZ = 20
+export const HEARTBEAT_HZ = 5
+export const STOP_REPEAT = 3
+export const STOP_GAP_MS = 42
+export const SPEED_PULSE_MS = 150
+export const GPS_STALE_MS = 5_000
+export const HEALTH_STALE_MS = 15_000
+export const CONTROLLER_SESSION_KEY = 'rover-controller-passcode'
